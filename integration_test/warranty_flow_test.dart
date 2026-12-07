@@ -21,6 +21,22 @@ Future<void> tap(WidgetTester tester, String text, {bool last = false}) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> revealOnDashboard(WidgetTester tester, String text) async {
+  expect(find.text('Warranty Vault'), findsOneWidget);
+  await tester.scrollUntilVisible(
+    find.text(text),
+    160,
+    scrollable: find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first,
+  );
+  await tester.pumpAndSettle();
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -63,6 +79,7 @@ void main() {
     await tap(tester, 'Attach receipt');
     expect(find.text('Replace receipt'), findsOneWidget);
     await tap(tester, 'Save warranty');
+    await revealOnDashboard(tester, 'Film Camera');
     await tap(tester, 'Film Camera');
     await tap(tester, 'View receipt');
     expect(find.bySemanticsLabel('Receipt image'), findsOneWidget);
@@ -75,6 +92,7 @@ void main() {
     expect(find.text('Film Camera Kit'), findsOneWidget);
     await tap(tester, 'Delete warranty');
     await tap(tester, 'Delete warranty', last: true);
+    await revealOnDashboard(tester, 'No warranties yet');
     expect(find.text('No warranties yet'), findsOneWidget);
     expect(await receipts.list().isEmpty, isTrue);
   });
