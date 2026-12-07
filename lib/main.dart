@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/bootstrap.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
+import 'core/widgets.dart';
 import 'l10n/app_localizations.dart';
 import 'vault_app.dart';
 
@@ -29,33 +30,50 @@ class _VaultStartupState extends State<VaultStartup> {
         return VaultApp(services: services);
       }
       return MaterialApp(
+        debugShowCheckedModeBanner: false,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         theme: vaultTheme(Brightness.light),
         darkTheme: vaultTheme(Brightness.dark),
         home: Scaffold(
           body: Center(
-            child: snapshot.hasError
-                ? Builder(
-                    builder: (context) => Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            context.strings.storageError,
-                            textAlign: TextAlign.center,
-                          ),
-                          TextButton(
-                            onPressed: () =>
-                                setState(() => _startup = bootstrap()),
-                            child: Text(context.strings.retry),
-                          ),
-                        ],
+            child: Builder(
+              builder: (context) => Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const VaultLogo(size: 72),
+                    const SizedBox(height: 24),
+                    if (snapshot.hasError) ...[
+                      Text(
+                        context.strings.storageError,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
-                    ),
-                  )
-                : const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      FilledButton.tonalIcon(
+                        onPressed: () => setState(() => _startup = bootstrap()),
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(context.strings.retry),
+                      ),
+                    ] else ...[
+                      Text(
+                        context.strings.loading,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const SizedBox(
+                        width: 160,
+                        child: LinearProgressIndicator(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       );

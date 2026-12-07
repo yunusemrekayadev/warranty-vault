@@ -7,24 +7,51 @@ import 'package:provider/provider.dart';
 
 import '../../../core/bootstrap.dart';
 import '../../../core/strings.dart';
+import '../../../core/theme.dart';
+import '../../../core/widgets.dart';
 import '../domain/warranty.dart';
 import '../domain/warranty_repository.dart';
 import 'vault_controller.dart';
 
 class VaultPage extends StatelessWidget {
-  const VaultPage({required this.title, required this.child, super.key});
+  const VaultPage({
+    required this.title,
+    required this.child,
+    this.bottom,
+    super.key,
+  });
   final String title;
   final Widget child;
+
+  /// Optional content pinned to the bottom of the page, such as actions.
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(title)),
+    bottomNavigationBar: bottom == null
+        ? null
+        : SafeArea(
+            child: Align(
+              heightFactor: 1,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 660),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: SizedBox(width: double.infinity, child: bottom),
+                ),
+              ),
+            ),
+          ),
     body: SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 620),
-          child: ListView(padding: const EdgeInsets.all(24), children: [child]),
+          constraints: const BoxConstraints(maxWidth: 660),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [child],
+          ),
         ),
       ),
     ),
@@ -50,17 +77,32 @@ class WarrantyRoute extends StatelessWidget {
       title: s.details,
       child: controller.loading
           ? const LinearProgressIndicator()
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(controller.issue == null ? s.missing : s.storageError),
-                if (controller.issue != null)
-                  TextButton(onPressed: controller.load, child: Text(s.retry)),
-                TextButton(
-                  onPressed: () => context.go('/'),
-                  child: Text(s.back),
-                ),
-              ],
+          : EmptyState(
+              title: controller.issue == null ? s.missing : s.storageError,
+              icon: controller.issue == null
+                  ? Icons.search_off_rounded
+                  : Icons.cloud_off_rounded,
+              tone: controller.issue == null
+                  ? null
+                  : Theme.of(context).colorScheme.error,
+              action: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  if (controller.issue != null)
+                    FilledButton.tonalIcon(
+                      onPressed: controller.load,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: Text(s.retry),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => context.go('/'),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: Text(s.back),
+                  ),
+                ],
+              ),
             ),
     );
   }
@@ -181,94 +223,239 @@ class _WarrantyFormState extends State<WarrantyForm> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final busy = _saving || _picking;
+    final newReceipt = switch (_receipt) {
+      ReplaceReceipt(:final bytes) => bytes,
+      _ => null,
+    };
     return VaultPage(
       title: widget.record == null ? s.add : s.editTitle,
+      bottom: FilledButton.icon(
+        onPressed: busy ? null : _save,
+        icon: _saving
+            ? SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: colors.onSurface.withValues(alpha: 0.5),
+                ),
+              )
+            : const Icon(Icons.check_rounded),
+        label: Text(s.save),
+      ),
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (busy) const LinearProgressIndicator(),
-            TextFormField(
-              controller: _product,
-              enabled: !busy,
-              textInputAction: TextInputAction.next,
-              decoration: InputDecoration(labelText: s.product),
-              validator: (value) => WarrantyInput.validProduct(value ?? '')
-                  ? null
-                  : s.requiredProduct,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _store,
-              enabled: !busy,
-              decoration: InputDecoration(labelText: s.store),
-              validator: (value) =>
-                  (value?.trim().length ?? 0) > WarrantyInput.maxTextLength
-                  ? s.tooLong
-                  : null,
-            ),
-            const SizedBox(height: 16),
-            FormField<DateTime>(
-              initialValue: _expiry,
-              validator: (value) => value == null ? s.requiredDate : null,
-              builder: (field) => InputDecorator(
-                decoration: InputDecoration(
-                  labelText: s.expiry,
-                  errorText: field.errorText,
-                ),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: busy ? null : () => _selectDate(field),
-                    icon: const Icon(Icons.calendar_today_outlined),
-                    label: Text(
-                      _expiry == null
-                          ? s.selectDate
-                          : MaterialLocalizations.of(context)
-                                .formatShortDate(_expiry!),
+            if (busy)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: LinearProgressIndicator(),
+              ),
+            SectionCard(
+              title: s.productDetails,
+              icon: Icons.inventory_2_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    controller: _product,
+                    enabled: !busy,
+                    textInputAction: TextInputAction.next,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      labelText: s.product,
+                      prefixIcon: const Icon(Icons.devices_other_rounded),
+                    ),
+                    validator: (value) =>
+                        WarrantyInput.validProduct(value ?? '')
+                        ? null
+                        : s.requiredProduct,
+                  ),
+                  const SizedBox(height: 14),
+                  TextFormField(
+                    controller: _store,
+                    enabled: !busy,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: s.store,
+                      prefixIcon: const Icon(Icons.storefront_outlined),
+                    ),
+                    validator: (value) =>
+                        (value?.trim().length ?? 0) >
+                            WarrantyInput.maxTextLength
+                        ? s.tooLong
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  FormField<DateTime>(
+                    initialValue: _expiry,
+                    validator: (value) => value == null ? s.requiredDate : null,
+                    builder: (field) => InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: busy ? null : () => _selectDate(field),
+                      child: InputDecorator(
+                        isEmpty: false,
+                        decoration: InputDecoration(
+                          labelText: s.expiry,
+                          errorText: field.errorText,
+                          enabled: !busy,
+                          prefixIcon: const Icon(Icons.event_rounded),
+                          suffixIcon: const Icon(Icons.expand_more_rounded),
+                        ),
+                        child: Text(
+                          _expiry == null
+                              ? s.selectDate
+                              : MaterialLocalizations.of(context)
+                                    .formatMediumDate(_expiry!),
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: _expiry == null
+                                ? colors.primary
+                                : colors.onSurface,
+                            fontWeight: _expiry == null
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-            const SizedBox(height: 24),
-            Text(s.receipt, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(s.receiptHelp),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: busy ? null : _attach,
-                  icon: const Icon(Icons.attach_file),
-                  label: Text(_hasReceipt ? s.replace : s.attach),
-                ),
-                if (_hasReceipt)
-                  TextButton(
-                    onPressed: busy
-                        ? null
-                        : () =>
-                              setState(() => _receipt = const RemoveReceipt()),
-                    child: Text(s.remove),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: s.receipt,
+              subtitle: s.receiptHelp,
+              icon: Icons.receipt_long_outlined,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: _hasReceipt
+                          ? colors.primaryContainer.withValues(alpha: 0.45)
+                          : colors.surfaceContainer,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: _hasReceipt
+                            ? colors.primary.withValues(alpha: 0.35)
+                            : colors.outlineVariant,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox.square(
+                            dimension: 56,
+                            child: newReceipt != null
+                                ? Image.memory(
+                                    newReceipt,
+                                    fit: BoxFit.cover,
+                                    gaplessPlayback: true,
+                                    excludeFromSemantics: true,
+                                    errorBuilder: (context, error, stack) =>
+                                        const Icon(Icons.image_outlined),
+                                  )
+                                : ColoredBox(
+                                    color: colors.surfaceContainerHighest,
+                                    child: Icon(
+                                      _hasReceipt
+                                          ? Icons.receipt_long_rounded
+                                          : Icons.add_photo_alternate_outlined,
+                                      color: _hasReceipt
+                                          ? colors.primary
+                                          : colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            newReceipt != null
+                                ? s.receiptNew
+                                : (_hasReceipt
+                                      ? s.receiptAttached
+                                      : s.noReceipt),
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        if (_hasReceipt)
+                          Icon(
+                            Icons.check_circle_rounded,
+                            color: VaultPalette.of(context).success,
+                          ),
+                      ],
+                    ),
                   ),
-              ],
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: busy ? null : _attach,
+                        icon: Icon(
+                          _hasReceipt
+                              ? Icons.swap_horiz_rounded
+                              : Icons.attach_file_rounded,
+                        ),
+                        label: Text(_hasReceipt ? s.replace : s.attach),
+                      ),
+                      if (_hasReceipt)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.error,
+                            minimumSize: const Size(64, 52),
+                          ),
+                          onPressed: busy
+                              ? null
+                              : () => setState(
+                                  () => _receipt = const RemoveReceipt(),
+                                ),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: Text(s.remove),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             if (_issue case final issue?) ...[
               const SizedBox(height: 16),
               Semantics(
                 liveRegion: true,
-                child: Text(
-                  issueText(s, issue),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: colors.errorContainer,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: colors.onErrorContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          issueText(s, issue),
+                          style: TextStyle(color: colors.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(onPressed: busy ? null : _save, child: Text(s.save)),
           ],
         ),
       ),
@@ -305,13 +492,19 @@ class _WarrantyDetailState extends State<WarrantyDetail> {
             content: SizedBox(
               width: 460,
               height: 360,
-              child: InteractiveViewer(
-                child: Image.memory(
-                  value,
-                  semanticLabel: context.strings.receiptImage,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stack) =>
-                      Center(child: Text(context.strings.invalidReceipt)),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: ColoredBox(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  child: InteractiveViewer(
+                    child: Image.memory(
+                      value,
+                      semanticLabel: context.strings.receiptImage,
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stack) =>
+                          Center(child: Text(context.strings.invalidReceipt)),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -334,6 +527,10 @@ class _WarrantyDetailState extends State<WarrantyDetail> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        icon: Icon(
+          Icons.delete_forever_rounded,
+          color: Theme.of(context).colorScheme.error,
+        ),
         title: Text(context.strings.delete),
         content: Text(context.strings.confirmDelete),
         actions: [
@@ -342,6 +539,11 @@ class _WarrantyDetailState extends State<WarrantyDetail> {
             child: Text(context.strings.cancel),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+              minimumSize: const Size(64, 44),
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.strings.delete),
           ),
@@ -369,57 +571,161 @@ class _WarrantyDetailState extends State<WarrantyDetail> {
     final s = context.strings;
     final record = widget.record;
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final today = context.watch<VaultController>().today;
+    final status = record.statusOn(today);
+    final style = StatusStyle.of(context, status);
     return VaultPage(
       title: s.details,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      bottom: Row(
         children: [
-          Text(record.product, style: theme.textTheme.headlineMedium),
-          if (record.store.isNotEmpty)
-            Text(record.store, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 20),
-          Text(s.expiry, style: theme.textTheme.titleMedium),
-          Text(
-            MaterialLocalizations.of(context).formatShortDate(record.expiresOn),
-          ),
-          Text(
-            statusText(
-              s,
-              record.statusOn(context.watch<VaultController>().today),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: colors.error,
+                side: BorderSide(color: colors.error.withValues(alpha: 0.5)),
+              ),
+              onPressed: busy ? null : _delete,
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: Text(s.delete, overflow: TextOverflow.ellipsis),
             ),
           ),
-          const SizedBox(height: 20),
-          Text(s.receipt, style: theme.textTheme.titleMedium),
-          if (record.hasReceipt)
-            OutlinedButton.icon(
-              onPressed: busy ? null : _viewReceipt,
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: Text(s.openReceipt),
-            )
-          else
-            Text(s.noReceipt),
-          const SizedBox(height: 28),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: busy
-                    ? null
-                    : () {
-                        ScaffoldMessenger.of(context).removeCurrentSnackBar();
-                        context.push('/warranty/${record.id}/edit');
-                      },
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(s.edit),
-              ),
-              OutlinedButton.icon(
-                onPressed: busy ? null : _delete,
-                icon: const Icon(Icons.delete_outline),
-                label: Text(s.delete),
-              ),
-            ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: busy
+                  ? null
+                  : () {
+                      ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                      context.push('/warranty/${record.id}/edit');
+                    },
+              icon: const Icon(Icons.edit_rounded),
+              label: Text(s.edit),
+            ),
           ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  style.container,
+                  style.container.withValues(alpha: 0.35),
+                ],
+              ),
+              border: Border.all(color: style.color.withValues(alpha: 0.25)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IconBadge(
+                      icon: productIcon(record.product),
+                      size: 56,
+                      background: colors.surfaceContainerLowest,
+                      color: style.color,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: StatusPill(
+                          status: status,
+                          label: statusText(s, status),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Text(record.product, style: theme.textTheme.headlineSmall),
+                if (record.store.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.storefront_outlined,
+                        size: 18,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          record.store,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          SectionCard(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+            child: Column(
+              children: [
+                InfoRow(
+                  icon: Icons.event_rounded,
+                  label: s.expiry,
+                  value: Text(
+                    MaterialLocalizations.of(context)
+                        .formatShortDate(record.expiresOn),
+                  ),
+                ),
+                const Divider(),
+                InfoRow(
+                  icon: Icons.hourglass_bottom_rounded,
+                  label: s.timeLeft,
+                  value: Text(
+                    remainingText(s, record, today),
+                    style: TextStyle(color: style.color),
+                  ),
+                ),
+                const Divider(),
+                InfoRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: s.receipt,
+                  value: record.hasReceipt
+                      ? Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: busy ? null : _viewReceipt,
+                            icon: const Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                            ),
+                            label: Text(s.openReceipt),
+                          ),
+                        )
+                      : Text(
+                          s.noReceipt,
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          if (busy) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ],
         ],
       ),
     );

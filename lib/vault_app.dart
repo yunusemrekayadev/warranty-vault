@@ -7,6 +7,7 @@ import 'core/bootstrap.dart';
 import 'core/settings.dart';
 import 'core/strings.dart';
 import 'core/theme.dart';
+import 'core/widgets.dart';
 import 'features/warranties/domain/warranty_repository.dart';
 import 'features/warranties/presentation/dashboard.dart';
 import 'features/warranties/presentation/vault_controller.dart';
@@ -45,9 +46,14 @@ class _VaultAppState extends State<VaultApp> {
     ],
     errorBuilder: (context, _) => VaultPage(
       title: context.strings.appTitle,
-      child: TextButton(
-        onPressed: () => context.go('/'),
-        child: Text(context.strings.back),
+      child: EmptyState(
+        title: context.strings.missing,
+        icon: Icons.explore_off_outlined,
+        action: FilledButton.tonalIcon(
+          onPressed: () => context.go('/'),
+          icon: const Icon(Icons.arrow_back_rounded),
+          label: Text(context.strings.back),
+        ),
       ),
     ),
   );
@@ -112,44 +118,142 @@ class _SettingsPageState extends State<_SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
+    final theme = Theme.of(context);
     final settings = context.watch<AppSettings>();
+    final language = settings.locale?.languageCode ?? 'system';
     return VaultPage(
       title: s.settings,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DropdownButtonFormField<ThemeMode>(
-            initialValue: settings.theme,
-            decoration: InputDecoration(labelText: s.theme),
-            items: [
-              DropdownMenuItem(value: ThemeMode.system, child: Text(s.system)),
-              DropdownMenuItem(value: ThemeMode.light, child: Text(s.light)),
-              DropdownMenuItem(value: ThemeMode.dark, child: Text(s.dark)),
-            ],
-            onChanged: busy
-                ? null
-                : (value) {
-                    if (value != null) _update(() => settings.setTheme(value));
-                  },
+          SectionCard(
+            title: s.appearance,
+            subtitle: s.themeHelp,
+            icon: Icons.palette_outlined,
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: const Icon(Icons.brightness_auto_outlined),
+                  label: Text(s.system),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: const Icon(Icons.light_mode_outlined),
+                  label: Text(s.light),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: const Icon(Icons.dark_mode_outlined),
+                  label: Text(s.dark),
+                ),
+              ],
+              selected: {settings.theme},
+              onSelectionChanged: busy
+                  ? null
+                  : (value) => _update(() => settings.setTheme(value.first)),
+            ),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            initialValue: settings.locale?.languageCode ?? 'system',
-            decoration: InputDecoration(labelText: s.language),
-            items: [
-              DropdownMenuItem(value: 'system', child: Text(s.system)),
-              DropdownMenuItem(value: 'en', child: Text(s.english)),
-              DropdownMenuItem(value: 'tr', child: Text(s.turkish)),
-            ],
-            onChanged: busy
-                ? null
-                : (value) {
-                    if (value != null) _update(() => settings.setLocale(value));
-                  },
+          SectionCard(
+            title: s.language,
+            subtitle: s.languageHelp,
+            icon: Icons.translate_rounded,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+            child: Column(
+              children: [
+                for (final (code, label, badge) in [
+                  ('system', s.system, null),
+                  ('en', s.english, 'EN'),
+                  ('tr', s.turkish, 'TR'),
+                ])
+                  _LanguageTile(
+                    label: label,
+                    badge: badge,
+                    selected: language == code,
+                    onTap: busy || language == code
+                        ? null
+                        : () => _update(() => settings.setLocale(code)),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 24),
-          Text(s.privacy),
+          const SizedBox(height: 16),
+          SectionCard(
+            title: s.privacyTitle,
+            icon: Icons.lock_outline_rounded,
+            child: Text(
+              s.privacy,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (busy) ...[
+            const SizedBox(height: 16),
+            const LinearProgressIndicator(),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _LanguageTile extends StatelessWidget {
+  const _LanguageTile({
+    required this.label,
+    required this.badge,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? badge;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: ListTile(
+        selected: selected,
+        onTap: onTap,
+        leading: CircleAvatar(
+          radius: 18,
+          backgroundColor: selected
+              ? colors.primary
+              : colors.surfaceContainerHighest,
+          foregroundColor: selected ? colors.onPrimary : colors.onSurface,
+          child: badge == null
+              ? const Icon(Icons.phone_android_rounded, size: 18)
+              : Text(
+                  badge!,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: selected ? colors.onPrimary : colors.onSurface,
+                  ),
+                ),
+        ),
+        title: Text(
+          label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: selected ? colors.primary : colors.onSurface,
+          ),
+        ),
+        trailing: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          child: selected
+              ? Icon(Icons.check_circle_rounded, color: colors.primary)
+              : Icon(
+                  Icons.circle_outlined,
+                  color: colors.outline,
+                  key: const ValueKey('off'),
+                ),
+        ),
       ),
     );
   }

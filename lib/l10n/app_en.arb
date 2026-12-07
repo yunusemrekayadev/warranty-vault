@@ -53,5 +53,35 @@
   "local": "Stored on this device",
   "privacy": "Receipt files, product names, and stores are encrypted on this device.",
   "invalidInput": "Check the product and store fields.",
-  "back": "Back to warranties"
+  "back": "Back to warranties",
+  "appearance": "Appearance",
+  "privacyTitle": "Privacy",
+  "overview": "Overview",
+  "expiringShort": "Expiring soon",
+  "productDetails": "Product details",
+  "receiptAttached": "Receipt attached",
+  "receiptNew": "New receipt ready to save",
+  "status": "Status",
+  "timeLeft": "Time left",
+  "clearSearch": "Clear search",
+  "expiresToday": "Expires today",
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "expiredAgo": "{count, plural, =1{Expired 1 day ago} other{Expired {count} days ago}}",
+  "@expiredAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loading": "Opening your vault…",
+  "themeHelp": "Choose how Warranty Vault looks.",
+  "languageHelp": "Choose the app language."
 }

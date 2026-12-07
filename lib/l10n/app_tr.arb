@@ -53,5 +53,21 @@
   "local": "Bu cihazda saklanır",
   "privacy": "Fişler, ürün adları ve mağazalar bu cihazda şifrelenir.",
   "invalidInput": "Ürün ve mağaza alanlarını kontrol edin.",
-  "back": "Garantilere dön"
+  "back": "Garantilere dön",
+  "appearance": "Görünüm",
+  "privacyTitle": "Gizlilik",
+  "overview": "Genel bakış",
+  "expiringShort": "Yakında bitiyor",
+  "productDetails": "Ürün bilgileri",
+  "receiptAttached": "Fiş eklendi",
+  "receiptNew": "Yeni fiş kaydedilmeye hazır",
+  "status": "Durum",
+  "timeLeft": "Kalan süre",
+  "clearSearch": "Aramayı temizle",
+  "expiresToday": "Bugün sona eriyor",
+  "daysLeft": "{count, plural, =1{1 gün kaldı} other{{count} gün kaldı}}",
+  "expiredAgo": "{count, plural, =1{1 gün önce sona erdi} other{{count} gün önce sona erdi}}",
+  "loading": "Kasanız açılıyor…",
+  "themeHelp": "Garanti Cebi'nin görünümünü seçin.",
+  "languageHelp": "Uygulama dilini seçin."
 }
