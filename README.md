@@ -107,7 +107,7 @@ flutter build apk --debug
 
 Use the ID reported by `flutter devices` if your Android emulator has a different ID. Unit tests cover date boundaries, file limits, authenticated encryption, and SQLite persistence and recovery. Widget tests cover form validation, filtering, error recovery, and locale switching. The Android integration test exercises the add, view, edit, and delete flow against real SQLite and encrypted files with a controlled image picker.
 
-GitHub Actions runs formatting, analysis, tests, an application line coverage gate of **60%**, and an Android debug build. On a successful push, the preview job records the build under the matching GitHub Environment. Download the APK from that run's **Artifacts** section.
+GitHub Actions runs formatting, analysis, tests, an application line coverage gate of **60%**, and an Android debug build. For a successful push or manual run on a portfolio branch, the preview job records the build under the matching GitHub Environment. Download the APK from that run's **Artifacts** section.
 
 | Branch and GitHub Environment | Role |
 | --- | --- |

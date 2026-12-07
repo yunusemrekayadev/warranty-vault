@@ -22,7 +22,7 @@ Future<void> tap(WidgetTester tester, String text, {bool last = false}) async {
 }
 
 Future<void> revealOnDashboard(WidgetTester tester, String text) async {
-  expect(find.text('Warranty Vault'), findsOneWidget);
+  await waitFor(tester, find.text('Warranty Vault'));
   await tester.scrollUntilVisible(
     find.text(text),
     160,
@@ -34,6 +34,16 @@ Future<void> revealOnDashboard(WidgetTester tester, String text) async {
         )
         .first,
   );
+  await tester.pumpAndSettle();
+}
+
+Future<void> waitFor(WidgetTester tester, Finder target) async {
+  final timeout = Stopwatch()..start();
+  while (target.evaluate().isEmpty &&
+      timeout.elapsed < const Duration(seconds: 10)) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(target, findsOneWidget);
   await tester.pumpAndSettle();
 }
 
@@ -82,7 +92,12 @@ void main() {
     await revealOnDashboard(tester, 'Film Camera');
     await tap(tester, 'Film Camera');
     await tap(tester, 'View receipt');
-    expect(find.bySemanticsLabel('Receipt image'), findsOneWidget);
+    await waitFor(
+      tester,
+      find.byWidgetPredicate(
+        (widget) => widget is Image && widget.semanticLabel == 'Receipt image',
+      ),
+    );
     await tap(tester, 'Close');
     await tap(tester, 'Edit');
     await tester.enterText(find.byType(TextFormField).at(0), 'Film Camera Kit');

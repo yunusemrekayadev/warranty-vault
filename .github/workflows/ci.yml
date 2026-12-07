@@ -69,7 +69,7 @@ jobs:
 
   publish-preview:
     name: Publish preview artifact
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "test"]'), github.ref_name)
     needs: [verify, integration]
     runs-on: ubuntu-24.04
     environment: ${{ github.ref_name }}
