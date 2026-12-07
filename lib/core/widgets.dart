@@ -312,6 +312,9 @@ class InfoRow extends StatelessWidget {
 IconData productIcon(String product) {
   final name = product.toLowerCase();
   bool has(List<String> words) => words.any(name.contains);
+  if (has(['headphone', 'kulaklık', 'airpods', 'speaker', 'hoparlör'])) {
+    return Icons.headphones_rounded;
+  }
   if (has(['phone', 'telefon', 'iphone', 'galaxy'])) {
     return Icons.smartphone_rounded;
   }
@@ -321,9 +324,6 @@ IconData productIcon(String product) {
   if (has(['tv', 'televizyon', 'monitor', 'ekran'])) return Icons.tv_rounded;
   if (has(['camera', 'kamera', 'lens', 'fotoğraf', 'photo'])) {
     return Icons.photo_camera_outlined;
-  }
-  if (has(['headphone', 'kulaklık', 'airpods', 'speaker', 'hoparlör'])) {
-    return Icons.headphones_rounded;
   }
   if (has(['watch', 'saat'])) return Icons.watch_outlined;
   if (has(['drill', 'matkap', 'tool', 'alet'])) return Icons.handyman_outlined;

@@ -310,7 +310,7 @@ class _WarrantyFormState extends State<WarrantyForm> {
                           _expiry == null
                               ? s.selectDate
                               : MaterialLocalizations.of(context)
-                                    .formatMediumDate(_expiry!),
+                                    .formatShortDate(_expiry!),
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: _expiry == null
                                 ? colors.primary
