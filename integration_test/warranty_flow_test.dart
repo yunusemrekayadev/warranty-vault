@@ -17,7 +17,8 @@ Future<void> tap(WidgetTester tester, String text, {bool last = false}) async {
   final found = find.text(text);
   final target = last ? found.last : found;
   await tester.ensureVisible(target);
-  await tester.tap(target);
+  await waitFor(tester, target.hitTestable());
+  await tester.tap(target.hitTestable());
   await tester.pumpAndSettle();
 }
 

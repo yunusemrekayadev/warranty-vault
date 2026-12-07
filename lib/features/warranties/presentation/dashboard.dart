@@ -98,7 +98,11 @@ class _DashboardState extends State<Dashboard> {
                           ],
                         ),
                         FilledButton.icon(
-                          onPressed: () => context.push('/new'),
+                          onPressed: () {
+                            ScaffoldMessenger.of(context)
+                                .removeCurrentSnackBar();
+                            context.push('/new');
+                          },
                           icon: const Icon(Icons.add),
                           label: Text(s.add),
                         ),
@@ -268,7 +272,10 @@ class _WarrantyCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => context.push('/warranty/${record.id}'),
+        onTap: () {
+          ScaffoldMessenger.of(context).removeCurrentSnackBar();
+          context.push('/warranty/${record.id}');
+        },
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(

@@ -406,7 +406,10 @@ class _WarrantyDetailState extends State<WarrantyDetail> {
               FilledButton.icon(
                 onPressed: busy
                     ? null
-                    : () => context.push('/warranty/${record.id}/edit'),
+                    : () {
+                        ScaffoldMessenger.of(context).removeCurrentSnackBar();
+                        context.push('/warranty/${record.id}/edit');
+                      },
                 icon: const Icon(Icons.edit_outlined),
                 label: Text(s.edit),
               ),
